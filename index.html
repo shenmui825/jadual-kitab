@@ -227,6 +227,8 @@ textarea.code{font-family:monospace;font-size:11px;height:140px}
   <label>Teks bawah kanan (baris kecil bawah)</label><input id="sFootR2">
 <div class="row">
     <div><label>Laraskan tarikh Hijrah (hari)</label><input type="number" id="sHijri" min="-2" max="2" step="1"></div>
+    <div><label>Laras Hijrah tambahan mulai tarikh</label><input type="date" id="sHijriFrom"></div>
+    <div><label>Laras tambahan (hari, contoh -1)</label><input type="number" id="sHijriOff" min="-2" max="2" step="1"></div>
   </div>
   <div style="margin-top:14px">
     <label>Peringatan mesra (WhatsApp)</label>
@@ -347,7 +349,7 @@ const DEF_SETTINGS={
   surau1:"SURAU AL-IBTIDA'IYAH",surau2:"BATU 6 BANGI",tajuk:"JADUAL PENGAJIAN KITAB",
   footL:"ILMU AMAL IKHLAS",footR0:"Sumbangan boleh disalurkan ke:",footR1:"NO. AKAUN: 12029010014953",footR2:"Pengerusi: 0132280670   SU: 01110842854   Bendahari: 0169969036",
   times:{Subuh:"05:45",Zohor:"13:15",Asar:"16:30",Maghrib:"19:10",Isyak:"20:20","3 Petang":"15:00"},
-  hijri:0,view:"",autoDrive:false,remOn:true,remH:10,calOn:false
+  hijri:0,hijriFrom:"2026-12-11",hijriOff:-1,view:"",autoDrive:false,remOn:true,remH:10,calOn:false
 };
 const WAKTU=["Subuh","Zohor","Asar","Maghrib","Isyak","3 Petang"];
 const SWATCH=["#012060","#385723","#70309e","#d8068b","#06b1f6","#92d14f","#fed966","#fffe00","#c0392b","#e67e22","#16a085","#555555"];
@@ -379,7 +381,7 @@ function load(){
     return ensureCatalog({seedDec26:1,events:o.events||[],catalog:o.catalog,notes:o.notes,special:o.special,settings:Object.assign({},DEF_SETTINGS,o.settings,{times:Object.assign({},DEF_SETTINGS.times,(o.settings||{}).times)})});}}catch(e){}
   return ensureCatalog({events:JSON.parse(JSON.stringify(SEED_EVENTS)),settings:JSON.parse(JSON.stringify(DEF_SETTINGS))});
 }
-const VER="1.9.4 (23 Nov 2026)";
+const VER="1.9.5 (23 Nov 2026)";
 let LASTERR="tiada",PERSIST="tidak diketahui";
 window.addEventListener("error",e=>{LASTERR=(e.message||"ralat")+" @baris "+(e.lineno||"?");});
 window.addEventListener("unhandledrejection",e=>{LASTERR="promise: "+((e.reason&&e.reason.message)||e.reason||"?");});
@@ -460,9 +462,13 @@ function toast(t){const e=$("toast");e.textContent=t;e.style.display="block";cle
 /* ---------- Hijri ---------- */
 const HF=new Intl.DateTimeFormat("en-u-ca-islamic-umalqura-nu-latn",{day:"numeric",month:"numeric",year:"numeric"});
 function hijri(d){
-  const x=new Date(d.getFullYear(),d.getMonth(),d.getDate()+(+S.settings.hijri||0),12);
+  const st=S.settings,ex=(st.hijriFrom&&toYmd(d)>=st.hijriFrom)?(+st.hijriOff||0):0;
+  const x=new Date(d.getFullYear(),d.getMonth(),d.getDate()+(+st.hijri||0)+ex,12);
   const p=HF.formatToParts(x);const g=t=>+p.find(q=>q.type===t).value;
-  return {d:g("day"),m:g("month"),y:g("year")};
+  const r={d:g("day"),m:g("month"),y:g("year")};
+  /* hari sebelum tarikh laras: jika umm al-Qura sudah masuk bulan baharu, kekalkan hari ke-30 bulan lepas */
+  if(!ex&&st.hijriFrom&&(+st.hijriOff||0)<0&&r.d===1&&toYmd(new Date(d.getFullYear(),d.getMonth(),d.getDate()+1))===st.hijriFrom){return {d:30,m:r.m>1?r.m-1:12,y:r.m>1?r.y:r.y-1};}
+  return r;
 }
 const hText=d=>{const h=hijri(d);return h.d+" "+HBULAN[h.m-1];};
 
@@ -908,13 +914,13 @@ $("bakFile").onchange=e=>{const f=e.target.files[0];if(!f)return;const r=new Fil
 /* ---------- Settings ---------- */
 function openSettings(){
   const s=S.settings;$("sSurau1").value=s.surau1;$("sSurau2").value=s.surau2;$("sTajuk").value=s.tajuk;$("sFootL").value=s.footL;$("sFootR0").value=s.footR0;$("sFootR1").value=s.footR1;$("sFootR2").value=s.footR2;
-  $("sHijri").value=s.hijri;$("sAuto").checked=!!s.autoDrive;$("sRemOn").checked=s.remOn!==false;$("sCalOn").checked=!!s.calOn;{const mm=getMeta();$("calSt").textContent=mm.cal?"Last synced: "+new Date(mm.cal).toLocaleString("ms-MY"):"Not synced yet";}$("sRemH").value=s.remH||10;$("verInfo").textContent="Versi "+VER;
+  $("sHijri").value=s.hijri;$("sHijriFrom").value=s.hijriFrom||"";$("sHijriOff").value=s.hijriOff||0;$("sAuto").checked=!!s.autoDrive;$("sRemOn").checked=s.remOn!==false;$("sCalOn").checked=!!s.calOn;{const mm=getMeta();$("calSt").textContent=mm.cal?"Last synced: "+new Date(mm.cal).toLocaleString("ms-MY"):"Not synced yet";}$("sRemH").value=s.remH||10;$("verInfo").textContent="Versi "+VER;
   $("driveBox").style.display=gEnabled()?"block":"none";
   if(gEnabled()){const m=getMeta();$("driveNote").textContent="Salinan jadual disimpan dalam Google Drive anda (fail “"+GFILE+"”)"+(GDRIVE.devEmail?" dan dikongsi, baca sahaja, dengan pembangun app ("+GDRIVE.devEmail+") untuk bantuan jika ada masalah. ":". ")+(m.drive?"Sandaran terakhir: "+new Date(m.drive).toLocaleString("ms-MY")+".":"Belum pernah disandarkan.");}$("devBox").style.display="none";open("setDlg");
 }
 $("setSave").onclick=()=>{$("devBox").style.display="none";
   const s=S.settings;s.surau1=$("sSurau1").value;s.surau2=$("sSurau2").value;s.tajuk=$("sTajuk").value||DEF_SETTINGS.tajuk;s.footL=$("sFootL").value;s.footR0=$("sFootR0").value;s.footR1=$("sFootR1").value;s.footR2=$("sFootR2").value;
-  s.hijri=+$("sHijri").value||0;s.remOn=$("sRemOn").checked;s.remH=Math.min(24,Math.max(1,+$("sRemH").value||10));const wasCal=!!s.calOn;s.calOn=$("sCalOn").checked&&gEnabled();const wasAuto=!!s.autoDrive;s.autoDrive=$("sAuto").checked&&gEnabled();
+  s.hijri=+$("sHijri").value||0;s.hijriFrom=$("sHijriFrom").value||"";s.hijriOff=+$("sHijriOff").value||0;s.remOn=$("sRemOn").checked;s.remH=Math.min(24,Math.max(1,+$("sRemH").value||10));const wasCal=!!s.calOn;s.calOn=$("sCalOn").checked&&gEnabled();const wasAuto=!!s.autoDrive;s.autoDrive=$("sAuto").checked&&gEnabled();
   save();close("setDlg");render();toast("Tetapan disimpan");if(s.autoDrive&&!wasAuto)driveBackupNow();if(s.calOn&&!wasCal)calSync(true);
 };
 $("setCancel").onclick=()=>close("setDlg");
