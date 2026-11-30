@@ -321,6 +321,26 @@ const SEED_EVENTS=(()=>{
   add("2026-11-26",...kif,"Maghrib",COL.kifayah);
   add("2026-11-28","Ratib Al Haddad","Imam bertugas","Subuh",COL.ratib);
   add("2026-11-29","Kuliah Subuh","Ust. Hj. Zakaria Hj. Idris","Subuh",COL.subuh);
+  /* Disember 2026 */
+  add("2026-12-01",...najin,"Maghrib",COL.najin);
+  add("2026-12-02","Sirah Nabi Muhammad SAW","Ust. Dr. Hj. Jamir Hj. Saad","Maghrib",COL.sirah);
+  add("2026-12-03","Yasin & Tahlil","","Maghrib",COL.yasin);
+  add("2026-12-05","Bidayatul Hidayah","Ust. Amin Khalili Zolkeply","Maghrib",COL.bidayah);
+  add("2026-12-08",...indah,"3 Petang",COL.indahnya);
+  add("2026-12-10",...kif,"Maghrib",COL.kifayah);
+  add("2026-12-12","Ratib Al Haddad","Imam bertugas","Subuh",COL.ratib);
+  add("2026-12-13",...jauhar,"Maghrib",COL.jauhar);
+  add("2026-12-14",...quran,"Isyak",COL.quran);
+  add("2026-12-15",...najin,"Maghrib",COL.najin);
+  add("2026-12-17","Yasin & Tahlil","","Maghrib",COL.yasin);
+  add("2026-12-19","Ratib Al Haddad","Imam bertugas","Subuh",COL.ratib);
+  add("2026-12-20","Hadis 40 Imam Nawawi","Ust. Hj. Ahmad Faidzurrahim Hj. Alwi","Maghrib",COL.hadis);
+  add("2026-12-22",...indah,"3 Petang",COL.indahnya);
+  add("2026-12-24",...kif,"Maghrib",COL.kifayah);
+  add("2026-12-26","Ratib Al Haddad","Imam bertugas","Subuh",COL.ratib);
+  add("2026-12-27",...jauhar,"Maghrib",COL.jauhar);
+  add("2026-12-28",...quran,"Isyak",COL.quran);
+  add("2026-12-31","Yasin & Tahlil","","Maghrib",COL.yasin);
   return e;
 })();
 const DEF_SETTINGS={
@@ -353,10 +373,13 @@ function ensureCatalog(o){
   return o;
 }
 function load(){
-  try{const r=localStorage.getItem(KEY);if(r){const o=JSON.parse(r);return ensureCatalog({events:o.events||[],catalog:o.catalog,notes:o.notes,special:o.special,settings:Object.assign({},DEF_SETTINGS,o.settings,{times:Object.assign({},DEF_SETTINGS.times,(o.settings||{}).times)})});}}catch(e){}
+  try{const r=localStorage.getItem(KEY);if(r){const o=JSON.parse(r);
+    /* sekali sahaja: masukkan data Disember 2026 jika bulan itu masih kosong */
+    if(!o.seedDec26){o.seedDec26=1;o.events=o.events||[];if(!o.events.some(e=>e.date&&e.date.startsWith("2026-12-"))){const k=JSON.parse(JSON.stringify(SEED_EVENTS.filter(e=>e.date.startsWith("2026-12-"))));k.forEach(e=>e.id="d26"+e.id);o.events=o.events.concat(k);}try{localStorage.setItem(KEY,JSON.stringify(o));}catch(x){}}
+    return ensureCatalog({seedDec26:1,events:o.events||[],catalog:o.catalog,notes:o.notes,special:o.special,settings:Object.assign({},DEF_SETTINGS,o.settings,{times:Object.assign({},DEF_SETTINGS.times,(o.settings||{}).times)})});}}catch(e){}
   return ensureCatalog({events:JSON.parse(JSON.stringify(SEED_EVENTS)),settings:JSON.parse(JSON.stringify(DEF_SETTINGS))});
 }
-const VER="1.9.3 (23 Nov 2026)";
+const VER="1.9.4 (23 Nov 2026)";
 let LASTERR="tiada",PERSIST="tidak diketahui";
 window.addEventListener("error",e=>{LASTERR=(e.message||"ralat")+" @baris "+(e.lineno||"?");});
 window.addEventListener("unhandledrejection",e=>{LASTERR="promise: "+((e.reason&&e.reason.message)||e.reason||"?");});
